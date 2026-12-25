@@ -723,30 +723,50 @@ else if(params.get("user")){setMode("user");$("target").value=params.get("user")
 <script>
 /* live star count: polls the GitHub API with ETag conditional requests
    (304 responses do not count against the rate limit), updates in place
-   without a page refresh, and re-checks when the tab regains focus */
+   without a page refresh, and re-checks when the tab regains focus.
+   If the GitHub API is unreachable or rate-limited on the visitor's IP
+   (common on shared IPs), falls back to shields.io, and the last known
+   count is remembered so the button never sits on a dash. */
 (function(){
   var btn=document.getElementById("starBtn"),el=document.getElementById("starCount");
   if(!btn||!el)return;
   var etag=null,current=null;
-  function render(n){
+  try{
+    var saved=localStorage.getItem("ossready-stars");
+    if(saved!==null&&saved!==""&&!isNaN(+saved))render(+saved,true);
+  }catch(e){}
+  function render(n,quiet){
     if(n===current)return;
     var first=current===null;
     current=n;
     el.textContent=n.toLocaleString("en-IN");
     btn.setAttribute("aria-label","Star ossready on GitHub — "+n.toLocaleString("en-IN")+" stars so far");
-    if(!first){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");}
+    try{localStorage.setItem("ossready-stars",String(n));}catch(e){}
+    if(!first&&!quiet){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");}
+  }
+  function fallback(){
+    fetch("https://img.shields.io/github/stars/psyche-silent/ossready.json")
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){
+        if(!d||d.value==null)return;
+        var v=String(d.value).replace(/,/g,"");
+        if(/^\d+$/.test(v))render(parseInt(v,10));
+      })
+      .catch(function(){/* keep the last known count */});
   }
   function poll(){
+    if(document.hidden)return;
     var headers={"Accept":"application/vnd.github+json"};
     if(etag)headers["If-None-Match"]=etag;
     fetch("https://api.github.com/repos/psyche-silent/ossready",{headers:headers})
       .then(function(r){
         if(r.status===304)return null;
         var e=r.headers.get("ETag");if(e)etag=e;
-        return r.ok?r.json():null;
+        if(!r.ok){fallback();return null;}
+        return r.json();
       })
       .then(function(d){if(d&&typeof d.stargazers_count==="number")render(d.stargazers_count);})
-      .catch(function(){/* offline or rate-limited: keep the last known count */});
+      .catch(fallback);
   }
   poll();
   setInterval(poll,30000);
