@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ossready"
+version = "0.2.2"
+description = "Audit a GitHub account against open-source maintainer-program criteria"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "psyche.silent" }]
+keywords = ["open-source", "github", "maintainer", "eligibility", "audit"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development",
+]
+
+[project.scripts]
+ossready = "ossready.cli:main"
+ossready-mcp = "ossready.mcp:main"
+
+[project.urls]
+Homepage = "https://psyche-silent.github.io/ossready/"
+Repository = "https://github.com/psyche-silent/ossready"
+
+[tool.setuptools.packages.find]
+where = ["src"]
