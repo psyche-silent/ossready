@@ -16,7 +16,7 @@ jobs:
           rsync -a /tmp/extract/ ./
           rm -rf __MACOSX
           find . -name .DS_Store -delete
-          rm -f .github/workflows/bootstrap.yml
+          mv .github/workflows/ci.yml ./ci-pending.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
