@@ -97,6 +97,7 @@
   button.go:active:not(:disabled){transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
   button.go:disabled{opacity:.55;cursor:wait}
   .panel .fine{font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 0;line-height:1.6}
+  .panel .fine code{white-space:nowrap}
 
   /* result */
   #out{margin-top:clamp(28px,4vw,44px)}
@@ -164,7 +165,7 @@
   details{background:var(--card);border:3px solid var(--line);margin-bottom:14px}
   summary{cursor:pointer;font-weight:800;font-size:17px;padding:16px 20px;min-height:52px;display:flex;align-items:center;gap:12px;list-style:none}
   summary::-webkit-details-marker{display:none}
-  summary::before{content:"+";font-family:var(--display);font-size:24px;background:var(--accent);border:2px solid var(--line);width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center}
+  summary::before{content:"+";font-family:var(--display);font-size:24px;line-height:1;padding-bottom:4px;background:var(--accent);border:2px solid var(--line);width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center}
   details[open] summary::before{content:"–"}
   details .a{padding:0 20px 18px 64px;color:var(--muted);max-width:48em}
   details .a p{margin:0 0 10px}
@@ -188,7 +189,12 @@
     :root{--shadow:5px 5px 0 var(--ink);--shadow-sm:4px 4px 0 var(--ink)}
     .way{box-shadow:5px 5px 0 var(--warn)}
     .card.error{box-shadow:5px 5px 0 var(--warn)}
-    nav{margin-left:0}
+    nav{margin-left:0;order:3;flex-basis:100%}
+    nav a{padding:10px 7px;font-size:12px}
+    .bar{gap:10px}
+    .brand{font-size:24px;gap:9px}
+    .brand svg{width:30px;height:30px}
+    .starbtn{margin-left:auto;padding:6px 10px;gap:7px}
     .row{display:grid;grid-template-columns:minmax(72px,auto) minmax(0,1fr);column-gap:14px}
     .pts{grid-column:2;margin-left:0;padding-top:6px}
     .scrollhint{display:block}
