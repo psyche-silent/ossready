@@ -46,6 +46,19 @@
   nav a{color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:12px 10px;min-height:44px;display:inline-flex;align-items:center}
   nav a:hover{background:var(--accent)}
 
+  /* live star button */
+  .starbtn{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:7px 14px;background:var(--card);border:3px solid var(--line);box-shadow:4px 4px 0 var(--ink);color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;transition:transform .15s cubic-bezier(.2,.7,.2,1),box-shadow .15s,background .15s}
+  .starbtn:hover{background:var(--accent);transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+  .starbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+  .starbtn .gh{flex:0 0 auto;display:block}
+  .starbtn .star-ic{flex:0 0 auto;display:block;fill:var(--accent);stroke:var(--ink);stroke-width:1.1;transition:fill .15s}
+  .starbtn:hover .star-ic{fill:var(--ink)}
+  .starbtn-count{border-left:2px solid var(--line);padding-left:10px;font-size:15px;font-variant-numeric:tabular-nums;display:inline-block}
+  .starbtn-count.pop{animation:starpop .45s cubic-bezier(.2,.7,.2,1)}
+  @keyframes starpop{35%{transform:scale(1.4)}}
+  .starbtn-live{width:8px;height:8px;border-radius:50%;background:var(--ok);border:2px solid var(--line);flex:0 0 auto;animation:livepulse 1.8s ease-in-out infinite}
+  @keyframes livepulse{50%{opacity:.25}}
+
   /* hero */
   .hero{padding-top:clamp(40px,6vw,80px);padding-bottom:clamp(40px,6vw,72px);border-bottom:3px solid var(--line);
     background:
@@ -189,6 +202,8 @@
     .loading::after{animation:none}
     button.go,button.export{transition:none}
     button.go:hover,button.export:hover,button.go:active,button.export:active{transform:none}
+    .starbtn,.starbtn:hover,.starbtn:active{transform:none;transition:none}
+    .starbtn-live,.starbtn-count.pop{animation:none}
   }
 </style>
 </head>
@@ -205,6 +220,13 @@
       <a href="#checks">What's checked</a>
       <a href="https://github.com/psyche-silent/ossready">GitHub</a>
     </nav>
+    <a class="starbtn" id="starBtn" href="https://github.com/psyche-silent/ossready" target="_blank" rel="noopener" aria-label="Star ossready on GitHub">
+      <svg class="gh" width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>Star</span>
+      <svg class="star-ic" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.751.751 0 01-1.088.791L8 12.347l-3.666 1.928a.75.75 0 01-1.088-.79l.72-4.194L.818 6.323a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"/></svg>
+      <span class="starbtn-count" id="starCount">–</span>
+      <span class="starbtn-live" aria-hidden="true" title="Live star count"></span>
+    </a>
   </div>
 </header>
 
@@ -690,6 +712,40 @@ else if(params.get("user")){setMode("user");$("target").value=params.get("user")
     });
   },{threshold:.12});
   els.forEach(el=>{el.classList.add("js-reveal");io.observe(el);});
+})();
+</script>
+<script>
+/* live star count: polls the GitHub API with ETag conditional requests
+   (304 responses do not count against the rate limit), updates in place
+   without a page refresh, and re-checks when the tab regains focus */
+(function(){
+  var btn=document.getElementById("starBtn"),el=document.getElementById("starCount");
+  if(!btn||!el)return;
+  var etag=null,current=null;
+  function render(n){
+    if(n===current)return;
+    var first=current===null;
+    current=n;
+    el.textContent=n.toLocaleString("en-IN");
+    btn.setAttribute("aria-label","Star ossready on GitHub — "+n.toLocaleString("en-IN")+" stars so far");
+    if(!first){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");}
+  }
+  function poll(){
+    var headers={"Accept":"application/vnd.github+json"};
+    if(etag)headers["If-None-Match"]=etag;
+    fetch("https://api.github.com/repos/psyche-silent/ossready",{headers:headers})
+      .then(function(r){
+        if(r.status===304)return null;
+        var e=r.headers.get("ETag");if(e)etag=e;
+        return r.ok?r.json():null;
+      })
+      .then(function(d){if(d&&typeof d.stargazers_count==="number")render(d.stargazers_count);})
+      .catch(function(){/* offline or rate-limited: keep the last known count */});
+  }
+  poll();
+  setInterval(poll,30000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)poll();});
+  window.addEventListener("focus",poll);
 })();
 </script>
 </body>
