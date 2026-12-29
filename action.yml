@@ -5,7 +5,7 @@ description: >-
 author: psyche.silent
 branding:
   icon: check-circle
-  color: purple
+  color: green
 inputs:
   target:
     description: GitHub username to audit, or owner/name when kind is repo
